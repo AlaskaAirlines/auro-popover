@@ -622,9 +622,10 @@ export class AuroPopover extends LitElement {
 
     // For custom elements used directly as the trigger (not wrapped),
     // also check the trigger's own shadow DOM for focusable descendants.
-    // If the shadow root is inaccessible (closed mode or not yet upgraded),
-    // we cannot inspect it — the element will receive tabindex if it is not
-    // otherwise focusable. This is a known limitation documented above.
+    // If the shadow root is inaccessible (closed mode), we cannot inspect it,
+    // so the element receives tabindex if it is not otherwise focusable. If it
+    // has no shadow root yet because it hasn't rendered or been defined, the
+    // observer re-runs this method once it does. See the limitation above.
     if (
       !hasInternalFocus &&
       this.trigger.localName.includes("-") &&
@@ -678,7 +679,7 @@ export class AuroPopover extends LitElement {
         if (nativeMatches.includes(child)) continue;
 
         if (child.tabIndex >= 0) {
-          // Host is keyboard-reachable (delegatesFocus or explicit tabindex).
+          // Host is keyboard-reachable, usually because of an explicit tabindex.
           this._ariaDescriptionTargets.push(child);
         } else if (child.shadowRoot) {
           // Host is not keyboard-reachable; focus goes to internal elements.
@@ -773,7 +774,7 @@ export class AuroPopover extends LitElement {
    * popover when the pointer is over anything outside this component. A trigger located
    * elsewhere on the page and set with `for` counts as outside.
    * @private
-   * @param {Event} evt - The event object.
+   * @param {Event} evt - The `mouseover` event from the page body.
    * @returns {void}
    */
   handleMouseoverEvent(evt) {

@@ -63,7 +63,7 @@ Triggers can be defined by slotting an element with `slot="trigger"`, or by refe
 
 When popover slot content changes after initial render, `aria-description` is automatically updated on all associated focusable targets. Native `title` attributes require manual re-setting if content changes.
 
-**Known limitation:** When the trigger is a custom element without `delegatesFocus` whose shadow DOM contains focusable elements, `aria-description` is set directly on those internal shadow DOM elements. If the custom element re-renders (e.g. a Lit component updating its template), the `aria-description` attribute may be lost. Auro components use `delegatesFocus` and are not affected by this limitation.
+**Known limitation:** When the trigger is a custom element whose shadow DOM contains focusable elements, `aria-description` is set directly on those internal elements. The component moves the description when elements are added, removed, disabled, hidden, made inert, or change `href`. It doesn't look inside a shadow root nested in another shadow root, so focusable controls there don't get the description, and the trigger can get an extra `tabindex="0"`.
 
 ## Lifecycle management
 
