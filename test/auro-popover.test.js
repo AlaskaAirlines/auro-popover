@@ -868,6 +868,60 @@ describe("auro-popover — auto-tabindex", () => {
 
     expect(wrapper.getAttribute("tabindex")).to.equal("0");
   });
+
+  // A container outside the trigger can't change whether the trigger has its own
+  // focusable control, and the observer can't see that container change. These
+  // tests fail if the reachability check walks above the trigger again.
+  it("does not add tabindex when the popover sits in a hidden container that is shown later", async () => {
+    const panel = await fixture(html`
+      <div hidden>
+        <auro-popover>
+          tooltip text
+          <mock-focusable slot="trigger"></mock-focusable>
+        </auro-popover>
+      </div>
+    `);
+    const trigger = panel.querySelector("mock-focusable");
+
+    await settle();
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+
+    panel.hidden = false;
+    await settle();
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(
+      trigger.shadowRoot
+        .querySelector("button")
+        .getAttribute("aria-description"),
+    ).to.equal("tooltip text");
+  });
+
+  it("keeps a correctly set-up trigger free of tabindex when it changes while an ancestor is inert", async () => {
+    const app = await fixture(html`
+      <main>
+        <auro-popover>
+          tooltip text
+          <mock-focusable slot="trigger"></mock-focusable>
+        </auro-popover>
+      </main>
+    `);
+    const trigger = app.querySelector("mock-focusable");
+
+    await settle();
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+
+    // A modal opens and makes the page inert, then the trigger's content changes.
+    app.inert = true;
+    trigger.append(document.createTextNode(" label"));
+    await settle();
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+
+    // The modal closes. Nothing re-checks, so a stale tabindex would stay.
+    app.inert = false;
+    await settle();
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+  });
 });
 
 // ---------------------------------------------------------------------------
