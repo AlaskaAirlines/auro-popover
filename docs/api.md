@@ -28,10 +28,10 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 ### Slots
 
-| Name      | Description                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------- |
-| (default) | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text. |
-| trigger   | The element in this slot triggers hiding and showing the popover.                                                   |
+| Name      | Description                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| (default) | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.        |
+| trigger   | The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`. |
 
 ### CSS shadow parts
 
@@ -43,8 +43,8 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 ### CSS custom properties
 
-| Name                              | Description                                                                                                                                                                                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| --ds-auro-popover-boxshadow-color | Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.                                                                                                                                                |
-| --ds-auro-popover-container-color | Background color of the popover.                                                                                                                                                                                                                                         |
-| --ds-auro-popover-text-color      | Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot use it too. Elements marked `onDark` or `appearance="inverse"` keep their own color. |
+| Name                              | Description                                                                                                                                                                                                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| --ds-auro-popover-boxshadow-color | Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.                                                                                                                                                  |
+| --ds-auro-popover-container-color | Background color of the popover.                                                                                                                                                                                                                                           |
+| --ds-auro-popover-text-color      | Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot don't use it. Elements marked `onDark` or `appearance="inverse"` keep their own color. |

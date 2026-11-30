@@ -31,7 +31,7 @@ import tokensCss from "./styles/tokens.scss";
  * @customElement auro-popover
  *
  * @slot - The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.
- * @slot trigger - The element in this slot triggers hiding and showing the popover.
+ * @slot trigger - The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`.
  *
  * @csspart popover - The popover bubble that holds the content.
  * @csspart arrow - The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.
@@ -39,7 +39,7 @@ import tokensCss from "./styles/tokens.scss";
  *
  * @cssprop --ds-auro-popover-boxshadow-color - Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.
  * @cssprop --ds-auro-popover-container-color - Background color of the popover.
- * @cssprop --ds-auro-popover-text-color - Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot use it too. Elements marked `onDark` or `appearance="inverse"` keep their own color.
+ * @cssprop --ds-auro-popover-text-color - Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot don't use it. Elements marked `onDark` or `appearance="inverse"` keep their own color.
  */
 export class AuroPopover extends LitElement {
   constructor() {
@@ -180,7 +180,10 @@ export class AuroPopover extends LitElement {
     this.removeEventListener("touchstart", this._onTouchStart);
 
     // Stop re-running the accessibility setup before cleaning up its output.
+    // Clearing the reference also stops a pending whenDefined() callback from
+    // re-arming it if the popover is moved and reconnected.
     this._a11yObserver?.disconnect();
+    this._a11yObserver = null;
 
     if (this.trigger) {
       // Remove listeners attached to the trigger element.

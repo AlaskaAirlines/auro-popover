@@ -751,6 +751,34 @@ describe("auro-popover — auto-tabindex", () => {
     expect(late.hasAttribute("aria-description")).to.be.false;
   });
 
+  it("does not re-arm the setup when the popover is moved before a late element is defined", async () => {
+    lateTagCount += 1;
+    const tag = `mock-late-focusable-${lateTagCount}`;
+    const container = await fixture(html`<div></div>`);
+    const popover = document.createElement("auro-popover");
+    const late = document.createElement(tag);
+
+    late.slot = "trigger";
+    popover.append("tooltip text", late);
+    container.append(popover);
+    await popover.updateComplete;
+
+    // Move the popover: it disconnects, then connects again before the
+    // pending definition resolves.
+    popover.remove();
+    container.append(popover);
+
+    customElements.define(tag, class extends MockLateFocusable {});
+    await late.updateComplete;
+    await settle();
+
+    // The setup was torn down on disconnect and isn't restored, so the
+    // definition callback must not put aria-description on the new button.
+    expect(
+      late.shadowRoot.querySelector("button").hasAttribute("aria-description"),
+    ).to.be.false;
+  });
+
   it("shows popover when custom element child in wrapper receives focus", async () => {
     const el = await fixture(html`
       <auro-popover>
@@ -1102,25 +1130,29 @@ describe("auro-popover — CSS shadow parts", () => {
 // Text color token
 // ---------------------------------------------------------------------------
 // --ds-auro-popover-text-color is documented as the text color of elements in
-// the popover and trigger slots. It reaches them through a ::slotted() rule, and
-// a pseudo-class placed after ::slotted() is invalid CSS, which makes the browser
-// drop the whole rule. These tests fail if that happens again.
+// the popover's content slot. A trigger keeps its own color, so don't widen the
+// rule to the trigger slot. The token reaches content through a ::slotted() rule,
+// and a pseudo-class placed after ::slotted() is invalid CSS, which makes the
+// browser drop the whole rule. These tests fail if that happens again.
 
 describe("auro-popover — text color token", () => {
-  it("applies --ds-auro-popover-text-color to slotted content and trigger elements", async () => {
-    const el = await fixture(html`
-      <auro-popover style="--ds-auro-popover-text-color: rgb(1, 2, 3);">
-        <p id="content">content</p>
-        <span slot="trigger" id="trigger">trigger</span>
-      </auro-popover>
+  it("applies --ds-auro-popover-text-color to slotted content and leaves the trigger's own color alone", async () => {
+    const container = await fixture(html`
+      <div style="color: rgb(7, 8, 9);">
+        <auro-popover style="--ds-auro-popover-text-color: rgb(1, 2, 3);">
+          <p id="content">content</p>
+          <span slot="trigger" id="trigger">trigger</span>
+        </auro-popover>
+      </div>
     `);
 
-    expect(getComputedStyle(el.querySelector("#content")).color).to.equal(
-      "rgb(1, 2, 3)",
-    );
-    expect(getComputedStyle(el.querySelector("#trigger")).color).to.equal(
-      "rgb(1, 2, 3)",
-    );
+    expect(
+      getComputedStyle(container.querySelector("#content")).color,
+    ).to.equal("rgb(1, 2, 3)");
+    // The trigger inherits from its page, not from the popover's token.
+    expect(
+      getComputedStyle(container.querySelector("#trigger")).color,
+    ).to.equal("rgb(7, 8, 9)");
   });
 
   it("leaves slotted elements marked onDark or appearance=inverse alone", async () => {
