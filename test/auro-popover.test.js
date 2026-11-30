@@ -686,6 +686,71 @@ describe("auro-popover — auto-tabindex", () => {
     );
   });
 
+  for (const { attribute, remove, restore } of [
+    {
+      attribute: "hidden",
+      remove: (link) => link.setAttribute("hidden", ""),
+      restore: (link) => link.removeAttribute("hidden"),
+    },
+    {
+      attribute: "inert",
+      remove: (link) => link.setAttribute("inert", ""),
+      restore: (link) => link.removeAttribute("inert"),
+    },
+    {
+      attribute: "href",
+      remove: (link) => link.removeAttribute("href"),
+      restore: (link) => link.setAttribute("href", "#"),
+    },
+  ]) {
+    it(`re-checks the trigger when a focusable child's ${attribute} attribute changes`, async () => {
+      const el = await fixture(html`
+        <auro-popover>
+          tooltip text
+          <div slot="trigger"><a href="#">link trigger</a></div>
+        </auro-popover>
+      `);
+      const wrapper = el.querySelector("div");
+      const link = el.querySelector("a");
+
+      expect(wrapper.hasAttribute("tabindex")).to.be.false;
+
+      remove(link);
+      await settle();
+
+      expect(wrapper.getAttribute("tabindex")).to.equal("0");
+
+      restore(link);
+      await settle();
+
+      expect(wrapper.hasAttribute("tabindex")).to.be.false;
+      expect(link.getAttribute("aria-description")).to.equal("tooltip text");
+    });
+  }
+
+  it("does nothing when the popover is removed before a late element is defined", async () => {
+    lateTagCount += 1;
+    const tag = `mock-late-focusable-${lateTagCount}`;
+    const container = await fixture(html`<div></div>`);
+    const popover = document.createElement("auro-popover");
+    const late = document.createElement(tag);
+
+    late.slot = "trigger";
+    popover.append("tooltip text", late);
+    container.append(popover);
+    await popover.updateComplete;
+    popover.remove();
+
+    customElements.define(tag, class extends MockLateFocusable {});
+    await late.updateComplete;
+    await settle();
+
+    // A detached element never renders, so there is no inner button to check.
+    // If the definition callback still ran, it would put tabindex back on the host.
+    expect(late.hasAttribute("tabindex")).to.be.false;
+    expect(late.hasAttribute("aria-description")).to.be.false;
+  });
+
   it("shows popover when custom element child in wrapper receives focus", async () => {
     const el = await fixture(html`
       <auro-popover>

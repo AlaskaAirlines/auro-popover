@@ -16,7 +16,7 @@ import tokensCss from "./styles/tokens.scss";
  *
  * **Key capabilities**
  *
- * - **Keyboard and screen reader support**: A trigger that can't take focus is made reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
+ * - **Keyboard and screen reader support**: The component makes a trigger that can't take focus reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
  * - **Placement**: The popover appears above the trigger by default, or below it with `placement="bottom"`.
  * - **Turn off**: The `disabled` attribute stops the popover from showing.
  * - **Restyling**: The `popover`, `arrow`, and `trigger` CSS parts let you restyle the bubble, its arrow, and the trigger wrapper.
@@ -35,7 +35,7 @@ import tokensCss from "./styles/tokens.scss";
  *
  * @csspart popover - The popover bubble that holds the content.
  * @csspart arrow - The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.
- * @csspart trigger - The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the `for` attribute is used, because the trigger then lives outside the component.
+ * @csspart trigger - The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the trigger is outside the component and set with the `for` attribute.
  *
  * @cssprop --ds-auro-popover-boxshadow-color - Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.
  * @cssprop --ds-auro-popover-container-color - Background color of the popover.
@@ -524,7 +524,8 @@ export class AuroPopover extends LitElement {
   }
 
   /**
-   * Sets up auto-tabindex and `aria-description` on the trigger element.
+   * Adds `tabindex` to a trigger that isn't keyboard accessible, and sets
+   * `aria-description` on each element that receives focus.
    * Safe to run repeatedly: it removes what it added earlier if the trigger has
    * since gained focusable content, and moves `aria-description` to the new targets.
    *
@@ -540,21 +541,22 @@ export class AuroPopover extends LitElement {
    *
    * A trigger that hasn't rendered yet, or whose custom element isn't defined yet, is
    * briefly given `tabindex="0"` on the first run. The setup re-runs once its shadow
-   * DOM appears or the element is defined, and the component removes the `tabindex`
-   * it added.
+   * DOM appears or the element is defined. If the trigger then has a focusable control,
+   * the component removes the `tabindex` it added. Otherwise, such as for `auro-icon`,
+   * the `tabindex` stays.
    *
    * Known limitation: custom elements with a closed shadow root (`mode: 'closed'`) can't
    * be inspected, because `shadowRoot` returns `null`. If such an element has an internal focusable
    * descendant and a host `tabIndex` of `-1`, the component adds `tabindex="0"`, potentially
-   * creating a double tab stop. Elements using `delegatesFocus` avoid this because the
-   * browser reflects a non-negative `tabIndex` on the host.
+   * creating a double tab stop. Setting `delegatesFocus` doesn't prevent this, because
+   * the host's `tabIndex` is still `-1`.
    *
    * `aria-description` (ARIA 1.3): embeds the popover content string directly on
-   * the element that receives focus, so screen readers announce it on focus. That is
-   * the trigger itself. For a wrapper trigger, or a custom element trigger whose
-   * shadow DOM holds the focusable control, such as the inner `<button>` of
-   * `auro-button`, it is the focusable element inside the trigger. Preferred over
-   * `aria-describedby` (cross-shadow ID lookup fails) and `aria-live` (`display:none`
+   * each element that receives focus, so screen readers announce it on focus. For a
+   * trigger that is focusable itself, that is the trigger. For a wrapper trigger, or a
+   * custom element trigger whose shadow DOM holds the focusable control, such as the
+   * inner `<button>` of `auro-button`, it is every focusable element inside the
+   * trigger. Preferred over `aria-describedby` (cross-shadow ID lookup fails) and `aria-live` (`display:none`
    * removes the region from the accessibility tree).
    *
    * @private
@@ -760,7 +762,8 @@ export class AuroPopover extends LitElement {
   }
 
   /**
-   * Hides the popover when hovering outside of the popover or its trigger.
+   * Hides the popover when the pointer moves over anything outside this component.
+   * A trigger located elsewhere on the page and set with `for` counts as outside.
    * @private
    * @param {Event} evt - The event object.
    * @returns {void}

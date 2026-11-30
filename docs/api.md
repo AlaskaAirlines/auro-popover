@@ -4,7 +4,7 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 **Key capabilities**
 
-- **Keyboard and screen reader support**: A trigger that can't take focus is made reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
+- **Keyboard and screen reader support**: The component makes a trigger that can't take focus reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
 - **Placement**: The popover appears above the trigger by default, or below it with `placement="bottom"`.
 - **Turn off**: The `disabled` attribute stops the popover from showing.
 - **Restyling**: The `popover`, `arrow`, and `trigger` CSS parts let you restyle the bubble, its arrow, and the trigger wrapper.
@@ -35,11 +35,11 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 ### CSS shadow parts
 
-| Name    | Description                                                                                                                                                                                               |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| arrow   | The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.                |
-| popover | The popover bubble that holds the content.                                                                                                                                                                |
-| trigger | The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the `for` attribute is used, because the trigger then lives outside the component. |
+| Name    | Description                                                                                                                                                                                   |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| arrow   | The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.    |
+| popover | The popover bubble that holds the content.                                                                                                                                                    |
+| trigger | The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the trigger is outside the component and set with the `for` attribute. |
 
 ### CSS custom properties
 
