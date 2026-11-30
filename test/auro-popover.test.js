@@ -560,8 +560,74 @@ describe("auro-popover — auto-tabindex", () => {
     await trigger.updateComplete;
     await new Promise((resolve) => setTimeout(resolve, 100));
 
+    // The mock must have reacted to the host tabindex change, or the bounds
+    // below would also pass for an update that does nothing.
+    expect(trigger.renderCount).to.be.greaterThan(1);
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+
     expect(runs).to.be.lessThan(5);
     expect(trigger.renderCount).to.be.lessThan(10);
+  });
+
+  it("adds tabindex when the inner button of a custom element trigger is disabled, and removes it when re-enabled", async () => {
+    const el = await fixture(html`
+      <auro-popover>
+        tooltip text
+        <mock-async-focusable slot="trigger"></mock-async-focusable>
+      </auro-popover>
+    `);
+    const trigger = el.querySelector("mock-async-focusable");
+
+    await trigger.updateComplete;
+    await settle();
+
+    const innerButton = trigger.shadowRoot.querySelector("button");
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+
+    innerButton.disabled = true;
+    await settle();
+
+    expect(trigger.getAttribute("tabindex")).to.equal("0");
+    expect(el._addedTabIndex).to.be.true;
+
+    innerButton.disabled = false;
+    await settle();
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(el._addedTabIndex).to.be.false;
+    expect(innerButton.getAttribute("aria-description")).to.equal(
+      "tooltip text",
+    );
+  });
+
+  it("initializes when the trigger contains a reserved hyphenated element name", async () => {
+    // whenDefined() rejects for names that can never be defined, such as
+    // annotation-xml. That must not break setup or surface as an unhandled rejection.
+    const rejections = [];
+    const onRejection = (event) => {
+      rejections.push(event.reason);
+      event.preventDefault();
+    };
+
+    window.addEventListener("unhandledrejection", onRejection);
+
+    try {
+      const el = await fixture(html`
+        <auro-popover>
+          tooltip text
+          <div slot="trigger"><annotation-xml>note</annotation-xml></div>
+        </auro-popover>
+      `);
+
+      await settle();
+
+      expect(el.popper).to.exist;
+      expect(el.querySelector("div").getAttribute("tabindex")).to.equal("0");
+      expect(rejections).to.have.lengthOf(0);
+    } finally {
+      window.removeEventListener("unhandledrejection", onRejection);
+    }
   });
 
   // The trigger's element is registered only after the popover has rendered, so

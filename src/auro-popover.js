@@ -406,11 +406,13 @@ export class AuroPopover extends LitElement {
    *
    * A `MutationObserver` watches the trigger's light DOM and the open shadow roots of
    * the trigger and its hyphenated custom element descendants, and re-runs the setup
-   * when nodes are added or removed. This covers a trigger that renders after the
-   * popover, such as an `auro-button` parsed in the same pass, and content added or
-   * removed later. For a custom element that isn't defined yet, the setup re-runs
-   * once `customElements.whenDefined()` resolves. The observer doesn't watch
-   * attribute changes, such as a descendant's `tabindex`.
+   * when nodes are added or removed, or when a `disabled`, `hidden`, `inert`, or `href`
+   * attribute changes. This covers a trigger that renders after the popover, such as
+   * an `auro-button` parsed in the same pass, and content or state that changes later.
+   * For a custom element that isn't defined yet, the setup re-runs once
+   * `customElements.whenDefined()` resolves. The observer doesn't watch `tabindex`,
+   * because the component writes `tabindex` itself, and a trigger that rewrites its
+   * inner button's `tabindex` in response would loop.
    * @private
    * @returns {void}
    */
@@ -427,8 +429,8 @@ export class AuroPopover extends LitElement {
     };
     slot.addEventListener("slotchange", this._onSlotChange);
 
-    // The observer only sees added and removed nodes, so the attribute writes made
-    // by _updateAccessibility() do not retrigger it.
+    // _updateAccessibility() only writes tabindex and aria-description, and the
+    // observer doesn't watch either, so its writes do not retrigger it.
     this._a11yObserver = new MutationObserver(() => {
       this._updateAccessibility();
       this._observeTrigger();
@@ -451,17 +453,19 @@ export class AuroPopover extends LitElement {
    * @returns {void}
    */
   _observeTrigger() {
-    // Structure only. Watching attributes such as tabindex would let this
-    // component's own tabindex changes feed back into the observer, and loop
-    // with a trigger that manages its inner button's tabindex.
-    const options = { childList: true, subtree: true };
-    const nodes = [this.trigger, ...this.trigger.querySelectorAll("*")];
+    // Not tabindex: see _setupAccessibility(). The subtree option covers every
+    // light DOM descendant, so only the shadow roots need their own registration.
+    const options = {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled", "hidden", "inert", "href"],
+    };
 
+    this._a11yObserver.observe(this.trigger, options);
     this._pendingDefinitions ??= new Set();
 
-    for (const node of nodes) {
-      this._a11yObserver.observe(node, options);
-
+    for (const node of [this.trigger, ...this.trigger.querySelectorAll("*")]) {
       if (!node.localName.includes("-")) continue;
 
       if (node.shadowRoot) {
@@ -470,18 +474,38 @@ export class AuroPopover extends LitElement {
         !customElements.get(node.localName) &&
         !this._pendingDefinitions.has(node.localName)
       ) {
-        this._pendingDefinitions.add(node.localName);
-        customElements.whenDefined(node.localName).then(() => {
-          this._pendingDefinitions.delete(node.localName);
-
-          // The popover may have been removed while waiting.
-          if (this.isConnected && this._a11yObserver) {
-            this._updateAccessibility();
-            this._observeTrigger();
-          }
-        });
+        this._awaitDefinition(node.localName);
       }
     }
+  }
+
+  /**
+   * Re-runs the accessibility setup once a custom element name is defined.
+   * The callback holds only a weak reference to the popover, so an element that is
+   * never defined doesn't keep a removed popover in memory.
+   * @private
+   * @param {string} name - The tag name of the element that isn't defined yet.
+   * @returns {void}
+   */
+  _awaitDefinition(name) {
+    const popover = new WeakRef(this);
+
+    this._pendingDefinitions.add(name);
+    customElements
+      .whenDefined(name)
+      .then(() => {
+        const self = popover.deref();
+
+        self?._pendingDefinitions.delete(name);
+
+        // The popover may have been removed while waiting.
+        if (self?.isConnected && self._a11yObserver) {
+          self._updateAccessibility();
+          self._observeTrigger();
+        }
+      })
+      // Reserved names, such as `annotation-xml`, never become defined and reject.
+      .catch(() => {});
   }
 
   /**
