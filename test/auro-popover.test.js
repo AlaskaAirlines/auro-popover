@@ -1099,6 +1099,53 @@ describe("auro-popover — CSS shadow parts", () => {
 });
 
 // ---------------------------------------------------------------------------
+// Text color token
+// ---------------------------------------------------------------------------
+// --ds-auro-popover-text-color is documented as the text color of elements in
+// the popover and trigger slots. It reaches them through a ::slotted() rule, and
+// a pseudo-class placed after ::slotted() is invalid CSS, which makes the browser
+// drop the whole rule. These tests fail if that happens again.
+
+describe("auro-popover — text color token", () => {
+  it("applies --ds-auro-popover-text-color to slotted content and trigger elements", async () => {
+    const el = await fixture(html`
+      <auro-popover style="--ds-auro-popover-text-color: rgb(1, 2, 3);">
+        <p id="content">content</p>
+        <span slot="trigger" id="trigger">trigger</span>
+      </auro-popover>
+    `);
+
+    expect(getComputedStyle(el.querySelector("#content")).color).to.equal(
+      "rgb(1, 2, 3)",
+    );
+    expect(getComputedStyle(el.querySelector("#trigger")).color).to.equal(
+      "rgb(1, 2, 3)",
+    );
+  });
+
+  it("leaves slotted elements marked onDark or appearance=inverse alone", async () => {
+    const el = await fixture(html`
+      <auro-popover style="--ds-auro-popover-text-color: rgb(1, 2, 3);">
+        <p id="on-dark" onDark style="color: rgb(9, 9, 9);">on dark</p>
+        <p id="inverse" appearance="inverse" style="color: rgb(8, 8, 8);">inverse</p>
+        <span slot="trigger">trigger</span>
+      </auro-popover>
+    `);
+
+    // Inline color wins over the rule, so check the rule's own filter instead:
+    // remove the inline color and confirm the token does not apply.
+    const onDark = el.querySelector("#on-dark");
+    const inverse = el.querySelector("#inverse");
+
+    onDark.style.removeProperty("color");
+    inverse.style.removeProperty("color");
+
+    expect(getComputedStyle(onDark).color).to.not.equal("rgb(1, 2, 3)");
+    expect(getComputedStyle(inverse).color).to.not.equal("rgb(1, 2, 3)");
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Default appearance
 // ---------------------------------------------------------------------------
 // Exposing shadow parts must not change how the popover looks by default —

@@ -39,7 +39,7 @@ import tokensCss from "./styles/tokens.scss";
  *
  * @cssprop --ds-auro-popover-boxshadow-color - Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.
  * @cssprop --ds-auro-popover-container-color - Background color of the popover.
- * @cssprop --ds-auro-popover-text-color - Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot use it too.
+ * @cssprop --ds-auro-popover-text-color - Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot use it too. Elements marked `onDark` or `appearance="inverse"` keep their own color.
  */
 export class AuroPopover extends LitElement {
   constructor() {
@@ -537,11 +537,11 @@ export class AuroPopover extends LitElement {
    * - Natively focusable elements (`tabIndex >= 0`): `<button>`, `<a href>`, `<input>`, and so on.
    * - Custom elements whose shadow DOM contains a focusable descendant (for example, `auro-button`
    *   has an inner `<button>`): adding `tabindex` to the host would create a double tab stop.
-   * - Elements where the author has explicitly set `tabindex`: their intent is respected.
+   * - Elements where the author has explicitly set `tabindex`: the component keeps the author's value.
    *
-   * A trigger that hasn't rendered yet, or whose custom element isn't defined yet, is
-   * briefly given `tabindex="0"` on the first run. The setup re-runs once its shadow
-   * DOM appears or the element is defined. If the trigger then has a focusable control,
+   * On the first run, the component briefly gives `tabindex="0"` to a trigger that
+   * hasn't rendered yet, or whose custom element isn't defined yet. The setup re-runs
+   * once its shadow DOM appears or the element is defined. If the trigger then has a focusable control,
    * the component removes the `tabindex` it added. Otherwise, such as for `auro-icon`,
    * the `tabindex` stays.
    *
@@ -762,8 +762,9 @@ export class AuroPopover extends LitElement {
   }
 
   /**
-   * Hides the popover when the pointer moves over anything outside this component.
-   * A trigger located elsewhere on the page and set with `for` counts as outside.
+   * Called when the pointer moves over the page while the popover is open. Hides the
+   * popover when the pointer is over anything outside this component. A trigger located
+   * elsewhere on the page and set with `for` counts as outside.
    * @private
    * @param {Event} evt - The event object.
    * @returns {void}
