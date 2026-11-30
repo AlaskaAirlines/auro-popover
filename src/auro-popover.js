@@ -179,6 +179,9 @@ export class AuroPopover extends LitElement {
     super.disconnectedCallback();
     this.removeEventListener("touchstart", this._onTouchStart);
 
+    // Stop re-running the accessibility setup before cleaning up its output.
+    this._a11yObserver?.disconnect();
+
     if (this.trigger) {
       // Remove listeners attached to the trigger element.
       if (this._onTriggerMouseEnter) {
@@ -277,6 +280,8 @@ export class AuroPopover extends LitElement {
 
     // If the trigger is not keyboard accessible, make it focusable automatically.
     // Set up aria-description so screen readers announce popover content on focus.
+    // The setup re-runs whenever the trigger or its shadow DOM changes, so a trigger
+    // that renders after this point, such as auro-button, is picked up.
     this._setupAccessibility();
 
     // Set up Popper instance, event listeners, and keyboard/mouse handlers.
@@ -397,34 +402,145 @@ export class AuroPopover extends LitElement {
   }
 
   /**
-   * Sets up auto-tabindex and aria-description on the trigger element.
+   * Applies the accessibility setup to the trigger and keeps it current.
+   *
+   * A `MutationObserver` watches the trigger's light DOM and the open shadow roots of
+   * the trigger and its hyphenated custom element descendants, and re-runs the setup
+   * when nodes are added or removed. This covers a trigger that renders after the
+   * popover, such as an `auro-button` parsed in the same pass, and content added or
+   * removed later. For a custom element that isn't defined yet, the setup re-runs
+   * once `customElements.whenDefined()` resolves. The observer doesn't watch
+   * attribute changes, such as a descendant's `tabindex`.
+   * @private
+   * @returns {void}
+   */
+  _setupAccessibility() {
+    const slot = this.shadowRoot.querySelector("slot:not([name])");
+
+    // Keep aria-description in sync if slot content changes after first render.
+    this._onSlotChange = () => {
+      const text = this._getSlotText();
+
+      for (const target of this._ariaDescriptionTargets) {
+        target?.setAttribute("aria-description", text);
+      }
+    };
+    slot.addEventListener("slotchange", this._onSlotChange);
+
+    // The observer only sees added and removed nodes, so the attribute writes made
+    // by _updateAccessibility() do not retrigger it.
+    this._a11yObserver = new MutationObserver(() => {
+      this._updateAccessibility();
+      this._observeTrigger();
+    });
+
+    this._updateAccessibility();
+    this._observeTrigger();
+  }
+
+  /**
+   * Observes the trigger's light DOM and the open shadow root of each hyphenated
+   * custom element in it, including the trigger itself. Shadow roots nested inside
+   * those shadow roots aren't observed. Calling `observe()` again on a node already
+   * being observed is harmless.
+   *
+   * A custom element that isn't defined yet has no shadow root to observe, and its
+   * upgrade and first render aren't mutations the observer can see. The setup
+   * re-runs once the element is defined.
+   * @private
+   * @returns {void}
+   */
+  _observeTrigger() {
+    // Structure only. Watching attributes such as tabindex would let this
+    // component's own tabindex changes feed back into the observer, and loop
+    // with a trigger that manages its inner button's tabindex.
+    const options = { childList: true, subtree: true };
+    const nodes = [this.trigger, ...this.trigger.querySelectorAll("*")];
+
+    this._pendingDefinitions ??= new Set();
+
+    for (const node of nodes) {
+      this._a11yObserver.observe(node, options);
+
+      if (!node.localName.includes("-")) continue;
+
+      if (node.shadowRoot) {
+        this._a11yObserver.observe(node.shadowRoot, options);
+      } else if (
+        !customElements.get(node.localName) &&
+        !this._pendingDefinitions.has(node.localName)
+      ) {
+        this._pendingDefinitions.add(node.localName);
+        customElements.whenDefined(node.localName).then(() => {
+          this._pendingDefinitions.delete(node.localName);
+
+          // The popover may have been removed while waiting.
+          if (this.isConnected && this._a11yObserver) {
+            this._updateAccessibility();
+            this._observeTrigger();
+          }
+        });
+      }
+    }
+  }
+
+  /**
+   * Gets the popover's slotted text as a single trimmed string.
+   * @private
+   * @returns {string} The slotted text, with whitespace collapsed.
+   */
+  _getSlotText() {
+    return this.shadowRoot
+      .querySelector("slot:not([name])")
+      .assignedNodes({ flatten: true })
+      .map((n) => n.textContent ?? "")
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  /**
+   * Sets up auto-tabindex and `aria-description` on the trigger element.
+   * Safe to run repeatedly: it removes what it added earlier if the trigger has
+   * since gained focusable content, and moves `aria-description` to the new targets.
    *
    * Auto-tabindex: ensures non-focusable triggers are keyboard accessible.
    * Covers native elements, such as `<abbr>` and `<span>`, and custom elements whose
    * shadow DOM contains no focusable descendant, such as `auro-icon`.
    *
-   * We skip elements that are already accessible via the tab order:
-   * - Natively focusable elements (tabIndex >= 0): `<button>`, `<a href>`, `<input>`, and so on.
+   * The component skips elements that are already accessible via the tab order:
+   * - Natively focusable elements (`tabIndex >= 0`): `<button>`, `<a href>`, `<input>`, and so on.
    * - Custom elements whose shadow DOM contains a focusable descendant (for example, `auro-button`
-   *   has an inner `<button>`): adding tabindex to the host would create a double tab stop.
-   * - Elements where the author has explicitly set tabindex: their intent is respected.
+   *   has an inner `<button>`): adding `tabindex` to the host would create a double tab stop.
+   * - Elements where the author has explicitly set `tabindex`: their intent is respected.
    *
-   * Known limitation: custom elements with a closed shadow root (mode: 'closed') cannot
-   * be inspected, because shadowRoot returns null. If such an element has an internal focusable
-   * descendant and a host tabIndex of -1, the component adds tabindex="0", potentially
-   * creating a double tab stop. Elements using delegatesFocus avoid this because the
-   * browser reflects a non-negative tabIndex on the host.
+   * A trigger that hasn't rendered yet, or whose custom element isn't defined yet, is
+   * briefly given `tabindex="0"` on the first run. The setup re-runs once its shadow
+   * DOM appears or the element is defined, and the component removes the `tabindex`
+   * it added.
+   *
+   * Known limitation: custom elements with a closed shadow root (`mode: 'closed'`) can't
+   * be inspected, because `shadowRoot` returns `null`. If such an element has an internal focusable
+   * descendant and a host `tabIndex` of `-1`, the component adds `tabindex="0"`, potentially
+   * creating a double tab stop. Elements using `delegatesFocus` avoid this because the
+   * browser reflects a non-negative `tabIndex` on the host.
    *
    * `aria-description` (ARIA 1.3): embeds the popover content string directly on
-   * the trigger so screen readers announce it on focus. Preferred over
+   * the element that receives focus, so screen readers announce it on focus. That is
+   * the trigger itself. For a wrapper trigger, or a custom element trigger whose
+   * shadow DOM holds the focusable control, such as the inner `<button>` of
+   * `auro-button`, it is the focusable element inside the trigger. Preferred over
    * `aria-describedby` (cross-shadow ID lookup fails) and `aria-live` (`display:none`
    * removes the region from the accessibility tree).
    *
    * @private
    * @returns {void}
    */
-  _setupAccessibility() {
-    const isNativelyFocusable = this.trigger.tabIndex >= 0;
+  _updateAccessibility() {
+    // A tabindex this component added earlier is not native focusability.
+    const ownTabIndex =
+      this._addedTabIndex && this.trigger.getAttribute("tabindex") === "0";
+    const isNativelyFocusable = this.trigger.tabIndex >= 0 && !ownTabIndex;
     const focusableSelector =
       'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex^="-"]), [contenteditable]:not([contenteditable="false"]), summary, iframe, audio[controls], video[controls]';
 
@@ -486,27 +602,25 @@ export class AuroPopover extends LitElement {
       ].some(isReachable);
     }
 
-    if (
+    const needsTabIndex =
       !isNativelyFocusable &&
       !hasInternalFocus &&
-      !this.trigger.hasAttribute("tabindex")
-    ) {
+      (ownTabIndex || !this.trigger.hasAttribute("tabindex"));
+
+    if (needsTabIndex && !ownTabIndex) {
       this.trigger.setAttribute("tabindex", "0");
       this._addedTabIndex = true;
+    } else if (!needsTabIndex && ownTabIndex) {
+      // The trigger gained focusable content since tabindex was added.
+      this.trigger.removeAttribute("tabindex");
+      this._addedTabIndex = false;
     }
 
     // Set up aria-description on the appropriate focusable element(s).
     // NOTE: aria-description is defined in the ARIA 1.3 spec. It is well-supported
     // in modern browsers and screen readers (Chrome 92+, Firefox 92+, Safari 15.4+)
     // but may be unfamiliar — do not replace with aria-describedby.
-    const slot = this.shadowRoot.querySelector("slot:not([name])");
-    const getSlotText = () =>
-      slot
-        .assignedNodes({ flatten: true })
-        .map((n) => n.textContent ?? "")
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
+    const previousTargets = this._ariaDescriptionTargets ?? [];
 
     // Determine which elements should receive aria-description.
     // When the trigger is a non-focusable wrapper around focusable content
@@ -569,21 +683,19 @@ export class AuroPopover extends LitElement {
       this._ariaDescriptionTargets.push(this.trigger);
     }
 
-    const description = getSlotText();
+    // Drop the description from elements that are no longer targets, such as the
+    // host once the trigger's inner button has rendered.
+    for (const previous of previousTargets) {
+      if (!this._ariaDescriptionTargets.includes(previous)) {
+        previous.removeAttribute("aria-description");
+      }
+    }
+
+    const description = this._getSlotText();
 
     for (const target of this._ariaDescriptionTargets) {
       target.setAttribute("aria-description", description);
     }
-
-    // Keep aria-description in sync if slot content changes after first render.
-    this._onSlotChange = () => {
-      const text = getSlotText();
-
-      for (const target of this._ariaDescriptionTargets) {
-        target?.setAttribute("aria-description", text);
-      }
-    };
-    slot.addEventListener("slotchange", this._onSlotChange);
   }
 
   /**

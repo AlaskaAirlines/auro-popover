@@ -2,6 +2,7 @@ import { elementUpdated, expect, fixture, html } from "@open-wc/testing";
 import "../src/registered";
 import "./shadow-popover.fixture";
 import "./trigger-mocks.fixture";
+import { MockLateFocusable } from "./trigger-mocks.fixture";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -442,6 +443,181 @@ describe("auro-popover — auto-tabindex", () => {
     const wrapper = el.querySelector("div");
 
     expect(wrapper.hasAttribute("tabindex")).to.be.false;
+  });
+
+  // The trigger renders its shadow <button> only after its first update, which
+  // can land after the popover's own first update. The check must wait for it.
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("does not add tabindex to an async-rendering custom element trigger", async () => {
+    const el = await fixture(html`
+      <auro-popover>
+        tooltip text
+        <mock-async-focusable slot="trigger"></mock-async-focusable>
+      </auro-popover>
+    `);
+    const trigger = el.querySelector("mock-async-focusable");
+
+    await trigger.updateComplete;
+    await settle();
+
+    const innerButton = trigger.shadowRoot.querySelector("button");
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(el._addedTabIndex).to.be.false;
+    expect(trigger.hasAttribute("aria-description")).to.be.false;
+    expect(innerButton.getAttribute("aria-description")).to.equal(
+      "tooltip text",
+    );
+  });
+
+  it("does not add tabindex to a wrapper around an async-rendering custom element", async () => {
+    const el = await fixture(html`
+      <auro-popover>
+        tooltip text
+        <div slot="trigger"><mock-async-focusable></mock-async-focusable></div>
+      </auro-popover>
+    `);
+    const wrapper = el.querySelector("div");
+    const child = el.querySelector("mock-async-focusable");
+
+    await child.updateComplete;
+    await settle();
+
+    const innerButton = child.shadowRoot.querySelector("button");
+
+    expect(wrapper.hasAttribute("tabindex")).to.be.false;
+    expect(el._addedTabIndex).to.be.false;
+    expect(wrapper.hasAttribute("aria-description")).to.be.false;
+    expect(innerButton.getAttribute("aria-description")).to.equal(
+      "tooltip text",
+    );
+  });
+
+  it("leaves no tabindex or aria-description when removed before an async trigger renders", async () => {
+    const container = await fixture(html`<div></div>`);
+    const popover = document.createElement("auro-popover");
+    const trigger = document.createElement("mock-async-focusable");
+
+    trigger.slot = "trigger";
+    popover.append("tooltip text", trigger);
+    container.append(popover);
+    await popover.updateComplete;
+    popover.remove();
+
+    await trigger.updateComplete;
+    await settle();
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(trigger.hasAttribute("aria-description")).to.be.false;
+    expect(
+      trigger.shadowRoot
+        .querySelector("button")
+        .hasAttribute("aria-description"),
+    ).to.be.false;
+  });
+
+  it("removes its tabindex and moves aria-description when the trigger later gains focusable content", async () => {
+    const el = await fixture(html`
+      <auro-popover>
+        tooltip text
+        <div slot="trigger">plain text</div>
+      </auro-popover>
+    `);
+    const wrapper = el.querySelector("div");
+
+    expect(wrapper.getAttribute("tabindex")).to.equal("0");
+    expect(wrapper.getAttribute("aria-description")).to.equal("tooltip text");
+
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = "link";
+    wrapper.append(link);
+    await settle();
+
+    expect(wrapper.hasAttribute("tabindex")).to.be.false;
+    expect(el._addedTabIndex).to.be.false;
+    expect(wrapper.hasAttribute("aria-description")).to.be.false;
+    expect(link.getAttribute("aria-description")).to.equal("tooltip text");
+  });
+
+  it("does not loop with a trigger that rewrites its inner tabindex when the host tabindex changes", async () => {
+    const el = await fixture(html`
+      <auro-popover>
+        tooltip text
+        <mock-tabindex-syncing slot="trigger"></mock-tabindex-syncing>
+      </auro-popover>
+    `);
+    const trigger = el.querySelector("mock-tabindex-syncing");
+    const original = el._updateAccessibility.bind(el);
+    let runs = 0;
+
+    el._updateAccessibility = () => {
+      runs += 1;
+      original();
+    };
+
+    await trigger.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(runs).to.be.lessThan(5);
+    expect(trigger.renderCount).to.be.lessThan(10);
+  });
+
+  // The trigger's element is registered only after the popover has rendered, so
+  // at setup it has no shadow root and its first render is not a mutation the
+  // observer can see.
+  let lateTagCount = 0;
+  const renderWithLateTrigger = async ({ wrapped }) => {
+    lateTagCount += 1;
+    const tag = `mock-late-focusable-${lateTagCount}`;
+    const container = await fixture(html`<div></div>`);
+    const popover = document.createElement("auro-popover");
+    const late = document.createElement(tag);
+    let trigger = late;
+
+    if (wrapped) {
+      trigger = document.createElement("div");
+      trigger.append(late);
+    }
+    trigger.slot = "trigger";
+    popover.append("tooltip text", trigger);
+    container.append(popover);
+    await popover.updateComplete;
+
+    customElements.define(tag, class extends MockLateFocusable {});
+    await late.updateComplete;
+    await settle();
+
+    return { popover, trigger, late };
+  };
+
+  it("does not add tabindex when the trigger element is defined after the popover renders", async () => {
+    const { popover, trigger } = await renderWithLateTrigger({
+      wrapped: false,
+    });
+    const innerButton = trigger.shadowRoot.querySelector("button");
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(popover._addedTabIndex).to.be.false;
+    expect(trigger.hasAttribute("aria-description")).to.be.false;
+    expect(innerButton.getAttribute("aria-description")).to.equal(
+      "tooltip text",
+    );
+  });
+
+  it("does not add tabindex to a wrapper around an element defined after the popover renders", async () => {
+    const { popover, trigger, late } = await renderWithLateTrigger({
+      wrapped: true,
+    });
+    const innerButton = late.shadowRoot.querySelector("button");
+
+    expect(trigger.hasAttribute("tabindex")).to.be.false;
+    expect(popover._addedTabIndex).to.be.false;
+    expect(trigger.hasAttribute("aria-description")).to.be.false;
+    expect(innerButton.getAttribute("aria-description")).to.equal(
+      "tooltip text",
+    );
   });
 
   it("shows popover when custom element child in wrapper receives focus", async () => {
