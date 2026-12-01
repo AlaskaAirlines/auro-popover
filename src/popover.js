@@ -13,8 +13,9 @@ const popoverOffsetSkidding = 0;
 
 /**
  * Checks whether an element is currently in the top layer through the native popover API.
- * Gated on `showPopover` (spec-paired with `:popover-open`) plus try/catch
- * for older selector parsers that reject the unknown pseudo-class.
+ * It returns false without a `showPopover` method, which ships together with the
+ * `:popover-open` pseudo-class, and when `matches()` throws because an older selector
+ * parser rejects that pseudo-class.
  * @param {Element | null | undefined} el - The element to check.
  * @returns {boolean} True if the element is open in the top layer; false otherwise.
  */
