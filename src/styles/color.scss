@@ -8,8 +8,10 @@
 /* stylelint-disable scss/dollar-variable-empty-line-before, at-rule-empty-line-before, order/properties-order, scss/selector-nest-combinators, declaration-empty-line-before, 
    scss/at-extend-no-missing-placeholder,  declaration-no-important, selector-max-combinators, selector-max-compound-selectors, no-descending-specificity, color-function-notation */
 
-::slotted(*):not([onDark]),
-::slotted(*):not([appearance="inverse"]) {
+// The :not() filters go inside ::slotted(). A pseudo-class after ::slotted() is
+// invalid, so the browser drops the whole rule and the token has no effect.
+// The rule covers the content slot only, so a trigger keeps its own text color.
+slot:not([name])::slotted(*:not([onDark], [appearance="inverse"])) {
   color: var(--ds-auro-popover-text-color);
 }
 

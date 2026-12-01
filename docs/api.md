@@ -4,7 +4,7 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 **Key capabilities**
 
-- **Keyboard and screen reader support**: A trigger that can't take focus is made reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
+- **Keyboard and screen reader support**: The component makes a trigger that can't take focus reachable with the keyboard, and screen readers announce the popover text as the trigger's description.
 - **Placement**: The popover appears above the trigger by default, or below it with `placement="bottom"`.
 - **Turn off**: The `disabled` attribute stops the popover from showing.
 - **Restyling**: The `popover`, `arrow`, and `trigger` CSS parts let you restyle the bubble, its arrow, and the trigger wrapper.
@@ -28,23 +28,23 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 ### Slots
 
-| Name      | Description                                                                                                         |
-| --------- | ------------------------------------------------------------------------------------------------------------------- |
-| (default) | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text. |
-| trigger   | The element in this slot triggers hiding and showing the popover.                                                   |
+| Name      | Description                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------- |
+| (default) | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.        |
+| trigger   | The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`. |
 
 ### CSS shadow parts
 
-| Name    | Description                                                                                                                                                                                               |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| arrow   | The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.                |
-| popover | The popover bubble that holds the content.                                                                                                                                                                |
-| trigger | The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the `for` attribute is used, because the trigger then lives outside the component. |
+| Name    | Description                                                                                                                                                                                   |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| arrow   | The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.    |
+| popover | The popover bubble that holds the content.                                                                                                                                                    |
+| trigger | The wrapper around the `trigger` slot, useful for correcting alignment between the trigger and the popover. Empty when the trigger is outside the component and set with the `for` attribute. |
 
 ### CSS custom properties
 
-| Name                              | Description                                                                                                                                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| --ds-auro-popover-boxshadow-color | Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.                                                                       |
-| --ds-auro-popover-container-color | Background color of the popover.                                                                                                                                                                |
-| --ds-auro-popover-text-color      | Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot use it too. |
+| Name                              | Description                                                                                                                                                                                                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| --ds-auro-popover-boxshadow-color | Shadow around the popover bubble. The default is a full `box-shadow` value (offsets, blur, and color), not a color alone.                                                                                                                                                  |
+| --ds-auro-popover-container-color | Background color of the popover.                                                                                                                                                                                                                                           |
+| --ds-auro-popover-text-color      | Text color of elements placed in the popover, such as a `<p>` or `<span>`. Plain text that isn't wrapped in an element doesn't currently use it, and elements in the `trigger` slot don't use it. Elements marked `onDark` or `appearance="inverse"` keep their own color. |
