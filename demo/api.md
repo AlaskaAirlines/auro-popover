@@ -12,16 +12,22 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 - **Turn off**: The `disabled` attribute stops the popover from showing.
 - **Restyling**: The `popover`, `arrow`, and `trigger` CSS parts let you restyle the bubble, its arrow, and the trigger wrapper.
 
+**Example:**
+<pre class="language-html"><code class="language-html">&lt;auro-popover&gt;
+  Top popover content!
+  &lt;auro-button slot="trigger"&gt;Popover test&lt;/auro-button&gt;
+&lt;/auro-popover&gt;</code></pre>
+
 ### Properties and attributes
 
-| Properties  | Attributes  | Modifiers | Type             | Default | Description                                                                                                                                                                                                                                 |
-| ----------- | ----------- | --------- | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| addSpace    | addspace    |           | boolean          |         | Adds more space between the popover and its trigger. When `removeSpace` is also set, `addSpace` takes effect.                                                                                                                               |
-| boundary    | boundary    |           | string \| object |         | Sets the element that keeps the popover from overflowing, such as a selector string or an HTML element.                                                                                                                                     |
-| disabled    | disabled    |           | boolean          |         | Turns the popover off. A disabled popover doesn't show on hover, focus, touch, or keyboard activation.                                                                                                                                      |
-| for         | for         |           | string           |         | Sets the ID of the trigger element, for when the trigger can't use the `trigger` slot. In most cases, set `slot="trigger"` on the element instead.                                                                                          |
-| placement   | placement   |           | string           | `top`   | Sets the popover's position: above the trigger with `top` (the default), or below it with `bottom`. The popover flips to the opposite side when there isn't room. Changing this after the first render does not currently move the popover. |
-| removeSpace | removespace |           | boolean          |         | Reduces the space between the popover and its trigger, so the popover sits closer to it. Has no effect when `addSpace` is also set.                                                                                                         |
+| Properties  | Attributes  | Modifiers | Type             | Default | Category | Description                                                                                                                                                                                                                                 |
+| ----------- | ----------- | --------- | ---------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addSpace    | addspace    |           | boolean          |         | ui       | Adds more space between the popover and its trigger. When `removeSpace` is also set, `addSpace` takes effect.                                                                                                                               |
+| disabled    | disabled    |           | boolean          |         | ui       | Turns the popover off. A disabled popover doesn't show on hover, focus, touch, or keyboard activation.                                                                                                                                      |
+| placement   | placement   |           | string           | `top`   | ui       | Sets the popover's position: above the trigger with `top` (the default), or below it with `bottom`. The popover flips to the opposite side when there isn't room. Changing this after the first render does not currently move the popover. |
+| removeSpace | removespace |           | boolean          |         | ui       | Reduces the space between the popover and its trigger, so the popover sits closer to it. Has no effect when `addSpace` is also set.                                                                                                         |
+| boundary    | boundary    |           | string \| object |         | behavior | Sets the element that keeps the popover from overflowing, such as a selector string or an HTML element.                                                                                                                                     |
+| for         | for         |           | string           |         | behavior | Sets the ID of the trigger element, for when the trigger can't use the `trigger` slot. In most cases, set `slot="trigger"` on the element instead.                                                                                          |
 
 ### Methods
 
@@ -31,10 +37,10 @@ Shows short supporting content next to a trigger when someone hovers over, focus
 
 ### Slots
 
-| Name      | Description                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| (default) | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.        |
-| trigger   | The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`. |
+| Name      | Category | Description                                                                                                                |
+| --------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| (default) | ui       | The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.        |
+| trigger   | ui       | The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`. |
 
 ### CSS shadow parts
 
