@@ -21,17 +21,19 @@ import tokensCss from "./styles/tokens.scss";
  * - **Turn off**: The `disabled` attribute stops the popover from showing.
  * - **Restyling**: The `popover`, `arrow`, and `trigger` CSS parts let you restyle the bubble, its arrow, and the trigger wrapper.
  *
- * @example
+ * **Example:**
+ * ```html
  * <auro-popover>
  *   Top popover content!
  *   <auro-button slot="trigger">Popover test</auro-button>
  * </auro-popover>
+ * ```
  *
  * @summary A hover and focus popover that attaches to any trigger, with keyboard and screen reader support.
  * @customElement auro-popover
  *
- * @slot - The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text.
- * @slot trigger - The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`.
+ * @slot - The content shown in the popover. Screen readers announce its text as the trigger's description, so use plain text. {@category ui}
+ * @slot trigger - The element that shows the popover when someone hovers over, focuses, or taps it, such as an `auro-button` or an `<abbr>`. {@category ui}
  *
  * @csspart popover - The popover bubble that holds the content.
  * @csspart arrow - The arrow that points from the popover to its trigger. Its visible shape is the `::before` pseudo-element, where color, shadow, and size are set. The component sets the arrow's position.
@@ -75,6 +77,7 @@ export class AuroPopover extends LitElement {
     return {
       /**
        * Adds more space between the popover and its trigger. When `removeSpace` is also set, `addSpace` takes effect.
+       * @category ui
        */
       addSpace: {
         type: Boolean,
@@ -85,11 +88,13 @@ export class AuroPopover extends LitElement {
       /**
        * Sets the element that keeps the popover from overflowing, such as a selector string or an HTML element.
        * @type {string | object}
+       * @category behavior
        */
       boundary: { type: String },
 
       /**
        * Turns the popover off. A disabled popover doesn't show on hover, focus, touch, or keyboard activation.
+       * @category ui
        */
       disabled: {
         type: Boolean,
@@ -98,6 +103,7 @@ export class AuroPopover extends LitElement {
 
       /**
        * Sets the ID of the trigger element, for when the trigger can't use the `trigger` slot. In most cases, set `slot="trigger"` on the element instead.
+       * @category behavior
        */
       for: {
         type: String,
@@ -108,11 +114,13 @@ export class AuroPopover extends LitElement {
        * Sets the popover's position: above the trigger with `top` (the default), or below it with `bottom`. The popover flips to the opposite side when there isn't room. Changing this after the first render does not currently move the popover.
        * @type {'top' | 'bottom'}
        * @default 'top'
+       * @category ui
        */
       placement: { type: String },
 
       /**
        * Reduces the space between the popover and its trigger, so the popover sits closer to it. Has no effect when `addSpace` is also set.
+       * @category ui
        */
       removeSpace: {
         type: Boolean,
